@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Equation → 3D Model</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.8.0/math.js"></script>
+
+<style>
+body{
+margin:0;
+display:flex;
+font-family:Arial;
+}
+
+#controls{
+width:300px;
+padding:20px;
+background:#111;
+color:white;
+}
+
+#viewer{
+flex:1;
+}
+
+input{
+width:100%;
+padding:10px;
+margin-top:10px;
+}
+
+button{
+margin-top:10px;
+padding:10px;
+width:100%;
+cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div id="controls">
+<h2>3D Equation Generator</h2>
+
+<p>Enter equation for z = f(x,y)</p>
+
+<input id="equation" value="sin(x)*cos(y)">
+
+<button onclick="generate()">Generate</button>
+</div>
+
+<div id="viewer"></div>
+
+<script>
+
+let scene = new THREE.Scene();
+
+let camera = new THREE.PerspectiveCamera(
+75,
+window.innerWidth/window.innerHeight,
+0.1,
+1000
+);
+
+let renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(window.innerWidth-300, window.innerHeight);
+document.getElementById("viewer").appendChild(renderer.domElement);
+
+camera.position.z = 10;
+
+let light = new THREE.DirectionalLight(0xffffff,1);
+light.position.set(5,5,5);
+scene.add(light);
+
+let mesh;
+
+function generate(){
+
+let eq = document.getElementById("equation").value;
+
+let compiled = math.compile(eq);
+
+if(mesh) scene.remove(mesh);
+
+let size = 100;
+
+let geometry = new THREE.PlaneGeometry(10,10,size,size);
+
+let vertices = geometry.attributes.position;
+
+for(let i=0;i<vertices.count;i++){
+
+let x = vertices.getX(i);
+let y = vertices.getY(i);
+
+let z = compiled.evaluate({x:x,y:y});
+
+vertices.setZ(i,z);
+
+}
+
+geometry.computeVertexNormals();
+
+let material = new THREE.MeshStandardMaterial({
+color:0x0077ff,
+side:THREE.DoubleSide
+});
+
+mesh = new THREE.Mesh(geometry,material);
+
+scene.add(mesh);
+
+}
+
+function animate(){
+
+requestAnimationFrame(animate);
+
+if(mesh){
+mesh.rotation.y += 0.003;
+}
+
+renderer.render(scene,camera);
+
+}
+
+generate();
+animate();
+
+</script>
+
+</body>
+</html>
